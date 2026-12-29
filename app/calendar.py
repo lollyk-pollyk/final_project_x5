@@ -4,12 +4,11 @@ import time
 
 import httpx
 
-from app.config import settings
-
 
 class Calendar:
-    def __init__(self, client):
+    def __init__(self, client: httpx.AsyncClient, cache_seconds: int):
         self.client = client
+        self.cache_seconds = cache_seconds
         self.cache = {}
         self.locks = [asyncio.Lock() for _ in range(64)]
 
@@ -36,7 +35,7 @@ class Calendar:
                     ):
                         result = response.text.strip() == "0"
                         self.cache[day] = (
-                            time.monotonic() + settings.calendar_cache_seconds,
+                            time.monotonic() + self.cache_seconds,
                             result,
                         )
                         return result, False

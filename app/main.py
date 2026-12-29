@@ -10,11 +10,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.calendar import Calendar
 from app.config import settings
 from app.repositories import engine
 from app.routers import router
 from app.services import Problem, cleanup
-from app.services.calendar import Calendar
 
 
 @asynccontextmanager
@@ -22,7 +22,7 @@ async def lifespan(app):
     async with httpx.AsyncClient(
         base_url=settings.calendar_base_url, timeout=httpx.Timeout(2, connect=1)
     ) as client:
-        app.state.calendar = Calendar(client)
+        app.state.calendar = Calendar(client, settings.calendar_cache_seconds)
         task = asyncio.create_task(cleanup())
         try:
             yield
