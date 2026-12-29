@@ -68,19 +68,45 @@ async def domain(request, exc):
 
 @app.exception_handler(RequestValidationError)
 async def validation(request, exc):
-    details = [
-        {
-            "field": ".".join(map(str, e["loc"][1:])),
-            "issue": e["type"],
-            "message": e["msg"],
+    details = []
+    for item in exc.errors():
+        issue = item["type"]
+        if issue == "json_invalid":
+            return error(
+                400,
+                "INVALID_REQUEST",
+                "Некорректный JSON",
+                [{"field": "", "issue": issue, "message": "Проверьте синтаксис JSON"}],
+            )
+        field = ".".join(map(str, item["loc"][1:]))
+        if field.lower() == "idempotency-key":
+            field = "Idempotency-Key"
+        messages = {
+            "missing": "Обязательное поле отсутствует",
+            "uuid_parsing": "Укажите UUID",
+            "timezone_aware": "Укажите часовой пояс",
+            "datetime_from_date_parsing": "Проверьте дату и время",
+            "date_from_datetime_parsing": "Проверьте дату",
+            "int_parsing": "Укажите целое число",
         }
-        for e in exc.errors()
-    ]
+        details.append(
+            {
+                "field": field,
+                "issue": issue,
+                "message": messages.get(issue, item["msg"]),
+            }
+        )
     return error(422, "VALIDATION_ERROR", "Некорректные данные", details)
 
 
 @app.exception_handler(HTTPException)
 async def http_error(request, exc):
+    if exc.status_code == 404:
+        return error(404, "NOT_FOUND", "Адрес не найден")
+    if exc.status_code == 405:
+        response = error(405, "INVALID_REQUEST", "Метод не поддерживается")
+        response.headers.update(exc.headers or {})
+        return response
     return error(exc.status_code, "INVALID_REQUEST", "Запрос не поддерживается")
 
 

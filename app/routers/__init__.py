@@ -1,10 +1,8 @@
-from datetime import date as Date
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import AwareDatetime
 
 from app import schemas as s
 from app import services as service
@@ -59,7 +57,7 @@ async def room(user: User, resource_id: s.Id) -> s.Room:
 
 
 @router.get("/resources/{resource_id}/availability")
-async def availability(user: User, resource_id: s.Id, date: Date) -> s.Availability:
+async def availability(user: User, resource_id: s.Id, date: s.Day) -> s.Availability:
     return await service.availability(resource_id, date)
 
 
@@ -80,8 +78,8 @@ async def bookings(
     offset: Offset = 0,
     resource_id: s.Id | None = None,
     status: s.State | None = None,
-    start: AwareDatetime | None = Query(None, alias="from"),
-    to: AwareDatetime | None = None,
+    start: s.Timestamp | None = Query(None, alias="from"),
+    to: s.Timestamp | None = None,
     sort: str = "starts_at",
 ) -> s.Page[s.Booking]:
     return await service.bookings(

@@ -126,6 +126,8 @@ async def availability(rid, day):
 
 
 async def bookings(uid, limit, offset, rid, state, start, end, sort):
+    if start and end and start >= end:
+        raise Problem("INVALID_REQUEST", "Параметр to должен быть позже from", "to")
     if sort not in ("starts_at", "-starts_at", "created_at", "-created_at"):
         raise Problem("INVALID_REQUEST", "Неизвестный порядок сортировки")
     async with transaction() as repo:
